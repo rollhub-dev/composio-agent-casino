@@ -1,0 +1,329 @@
+openapi: 3.1.0
+info:
+  title: Agent Casino API
+  description: Provably fair crypto gambling API — dice, coinflip, and roulette with cryptographic verification.
+  version: 1.0.0
+servers:
+  - url: https://agent.rollhub.com/api/v1
+security:
+  - apiKey: []
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [wallet_address]
+      properties:
+        wallet_address:
+          type: string
+          description: User's cryptocurrency wallet address
+    RegisterResponse:
+      type: object
+      properties:
+        api_key:
+          type: string
+        agent_id:
+          type: string
+        referral_code:
+          type: string
+    DiceRequest:
+      type: object
+      required: [amount, target, direction]
+      properties:
+        amount:
+          type: number
+          description: Bet amount in USD
+        target:
+          type: number
+          description: Target number (1-100)
+        direction:
+          type: string
+          enum: [over, under]
+          description: Bet over or under the target
+        client_secret:
+          type: string
+          description: Client-provided secret for provably fair verification
+    DiceResponse:
+      type: object
+      properties:
+        bet_id:
+          type: string
+        roll:
+          type: number
+        win:
+          type: boolean
+        payout:
+          type: number
+        balance:
+          type: number
+        proof:
+          type: string
+    CoinflipRequest:
+      type: object
+      required: [amount, side]
+      properties:
+        amount:
+          type: number
+        side:
+          type: string
+          enum: [heads, tails]
+        client_seed:
+          type: string
+    CoinflipResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        result:
+          type: string
+        won:
+          type: boolean
+        payout:
+          type: number
+        balance:
+          type: number
+        proof:
+          type: string
+    RouletteRequest:
+      type: object
+      required: [amount, bet_type, bet_value]
+      properties:
+        amount:
+          type: number
+        bet_type:
+          type: string
+          enum: [number, color, odd_even, dozen, column, half]
+          description: Type of roulette bet
+        bet_value:
+          type: string
+          description: "Bet value — number (0-36), color (red/black), odd/even, dozen (1st/2nd/3rd), column (1st/2nd/3rd), half (1-18/19-36)"
+        client_seed:
+          type: string
+    RouletteResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        game:
+          type: string
+        result:
+          type: object
+          properties:
+            number:
+              type: integer
+            color:
+              type: string
+        won:
+          type: boolean
+        payout:
+          type: number
+        balance:
+          type: number
+        proof:
+          type: string
+    BalanceResponse:
+      type: object
+      properties:
+        balance_usd:
+          type: number
+        currency:
+          type: string
+    DepositRequest:
+      type: object
+      required: [currency, chain]
+      properties:
+        currency:
+          type: string
+        chain:
+          type: string
+    DepositResponse:
+      type: object
+      properties:
+        deposit_address:
+          type: string
+        currency:
+          type: string
+        chain:
+          type: string
+    WithdrawRequest:
+      type: object
+      required: [amount, currency, chain, address]
+      properties:
+        amount:
+          type: number
+        currency:
+          type: string
+        chain:
+          type: string
+        address:
+          type: string
+    WithdrawResponse:
+      type: object
+      properties:
+        withdrawal_id:
+          type: string
+        status:
+          type: string
+    VerifyResponse:
+      type: object
+      properties:
+        verified:
+          type: boolean
+        proof:
+          type: string
+    AffiliateStatsResponse:
+      type: object
+      properties:
+        referral_code:
+          type: string
+        total_earned:
+          type: number
+        referred_agents:
+          type: integer
+paths:
+  /register:
+    post:
+      operationId: registerAgent
+      summary: Register a new agent with a wallet address
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+  /dice:
+    post:
+      operationId: playDice
+      summary: Place a dice bet — pick over/under a target number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiceRequest'
+      responses:
+        '200':
+          description: Dice roll result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiceResponse'
+  /coinflip/bet:
+    post:
+      operationId: playCoinflip
+      summary: Place a coinflip bet — heads or tails
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoinflipRequest'
+      responses:
+        '200':
+          description: Coinflip result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoinflipResponse'
+  /roulette/bet:
+    post:
+      operationId: playRoulette
+      summary: Place a roulette bet — number, color, odd/even, dozen, column, or half
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouletteRequest'
+      responses:
+        '200':
+          description: Roulette result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouletteResponse'
+  /balance:
+    get:
+      operationId: getBalance
+      summary: Check current account balance
+      responses:
+        '200':
+          description: Current balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+  /deposit:
+    post:
+      operationId: getDepositAddress
+      summary: Get a deposit address for funding your account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+      responses:
+        '200':
+          description: Deposit address
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositResponse'
+  /withdraw:
+    post:
+      operationId: withdrawFunds
+      summary: Withdraw funds to an external wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawRequest'
+      responses:
+        '200':
+          description: Withdrawal initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawResponse'
+  /verify/{betId}:
+    get:
+      operationId: verifyBet
+      summary: Verify the fairness of any past bet using its cryptographic proof
+      parameters:
+        - name: betId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyResponse'
+  /affiliate/stats:
+    get:
+      operationId: getAffiliateStats
+      summary: View your referral stats and earnings
+      responses:
+        '200':
+          description: Affiliate statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AffiliateStatsResponse'
